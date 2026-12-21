@@ -11,7 +11,7 @@
 //!     (see game-logic.js), so a draw can be audited byte-for-byte.
 //!
 //! Integration pattern follows the official MagicBlock VRF quickstart /
-//! roll-dice example (docs.magicblock.gg, ephemeral-vrf-sdk 0.3.0):
+//! roll-dice example (docs.magicblock.gg, ephemeral-vrf-sdk 0.4.1 (0.3.x yanked on crates.io)):
 //!   #[vrf] request context + create_request_randomness_ix + invoke_signed_vrf,
 //!   callback guarded by `address = VRF_PROGRAM_IDENTITY` Signer constraint.
 //! Queue: DEFAULT_QUEUE on Solana base layer (devnet/mainnet);
@@ -22,13 +22,13 @@
 //! environment (no Solana/Anchor toolchain there). See LOG.md.
 
 use anchor_lang::prelude::*;
-use ephemeral_vrf_sdk::anchor::vrf;
+use ephemeral_vrf_sdk::anchor::{vrf, vrf_callback};
 use ephemeral_vrf_sdk::instructions::{create_request_randomness_ix, RequestRandomnessParams};
 use ephemeral_vrf_sdk::types::SerializableAccountMeta;
 
 // Placeholder program id — replace with `anchor keys sync` output after the
 // first local build. Never commit a keypair; deploy keys stay outside the repo.
-declare_id!("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS");
+declare_id!("4wpQkFGbGhFeuwx1Ho1rkTBnNhTo2StPCdC3BPrmMcEi");
 
 pub const START_BANKROLL: i64 = 1_000;
 pub const MAX_STAKE: i64 = 500;
@@ -187,10 +187,9 @@ pub struct RequestCard<'info> {
     pub oracle_queue: AccountInfo<'info>,
 }
 
+#[vrf_callback]
 #[derive(Accounts)]
 pub struct CallbackDrawCard<'info> {
-    #[account(address = ephemeral_vrf_sdk::consts::VRF_PROGRAM_IDENTITY)]
-    pub vrf_program_identity: Signer<'info>,
     #[account(mut)]
     pub player: Account<'info, PlayerState>,
 }
