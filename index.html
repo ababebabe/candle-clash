@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candle Clash — 60-second LONG/SHORT duels</title>
+<meta name="description" content="Entertainment finance: duel the market in 60 seconds. VRF-drawn event cards multiply or bust your position. Built for Solana Blitz v11 with MagicBlock.">
+<style>
+  :root{
+    --bg:#070a14; --panel:#0e1424; --panel2:#131c33; --line:#22304f;
+    --text:#eef2ff; --muted:#93a3c4; --green:#16e0a3; --red:#ff4d6d;
+    --gold:#ffc94d; --violet:#8b7bff; --cyan:#38d6ff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{background:radial-gradient(1100px 600px at 75% -10%, #1b2a52 0%, var(--bg) 55%) , var(--bg);
+       color:var(--text); font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+       min-height:100vh; padding:18px 14px 40px}
+  .wrap{max-width:1080px; margin:0 auto}
+  header{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:14px}
+  .logo{font-size:30px; font-weight:900; letter-spacing:.5px}
+  .logo .g{color:var(--green)} .logo .r{color:var(--red)}
+  .tag{color:var(--muted); font-size:13px; margin-top:2px}
+  .demo-badge{background:#2a2110; color:var(--gold); border:1px solid #6b5518; border-radius:999px;
+              padding:6px 12px; font-size:12px; font-weight:700}
+  .grid{display:grid; grid-template-columns:1fr 300px; gap:14px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  .panel{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line);
+         border-radius:16px; padding:16px; box-shadow:0 12px 32px rgba(0,0,0,.35)}
+  .hud{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px}
+  .stat{flex:1 1 110px; background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:12px; padding:10px 12px}
+  .stat .k{font-size:11px; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted)}
+  .stat .v{font-size:22px; font-weight:800; margin-top:2px}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  #chart{width:100%; height:300px; display:block; background:#0a0f1e; border:1px solid var(--line); border-radius:12px}
+  .price-row{display:flex; justify-content:space-between; align-items:baseline; margin:10px 2px 4px}
+  #price{font-size:30px; font-weight:900}
+  #roundInfo{color:var(--muted); font-size:13px; font-weight:600}
+  .timerbar{height:8px; background:#1a2440; border-radius:99px; overflow:hidden; margin:8px 0 14px}
+  #timerFill{height:100%; width:100%; background:linear-gradient(90deg,var(--cyan),var(--violet)); transition:width .2s linear}
+  .controls{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  button{font:inherit; cursor:pointer; border:none; border-radius:14px; font-weight:900; transition:transform .06s, filter .15s}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.45; cursor:not-allowed}
+  .btn-long{background:linear-gradient(180deg,#1df0ae,#0bb67f); color:#04241a; font-size:22px; padding:18px 10px}
+  .btn-short{background:linear-gradient(180deg,#ff6b87,#e83255); color:#2b0510; font-size:22px; padding:18px 10px}
+  .btn-long:hover,.btn-short:hover{filter:brightness(1.08)}
+  .stakes{display:flex; gap:8px; margin:12px 0 4px; align-items:center; flex-wrap:wrap}
+  .stakes span{color:var(--muted); font-size:12px; font-weight:700; letter-spacing:1px}
+  .chip{background:#18233f; color:var(--text); border:1px solid var(--line); padding:8px 16px; border-radius:999px; font-size:15px}
+  .chip.sel{background:var(--gold); color:#2a1e02; border-color:var(--gold)}
+  #status{min-height:24px; margin-top:12px; font-weight:700; font-size:15px}
+  .card-zone{perspective:800px; margin-bottom:14px}
+  .event-card{border-radius:16px; padding:18px; min-height:150px; border:1px solid var(--line);
+              background:linear-gradient(150deg,#1a2750,#0e1730); transform-style:preserve-3d}
+  .event-card.flip{animation:flip .55s ease}
+  @keyframes flip{0%{transform:rotateY(90deg) scale(.96)}100%{transform:rotateY(0) scale(1)}}
+  .rarity{font-size:11px; font-weight:900; letter-spacing:2px; text-transform:uppercase}
+  .r-common{color:var(--muted)} .r-rare{color:var(--cyan)} .r-epic{color:var(--violet)} .r-legendary{color:var(--gold)}
+  .event-card h3{font-size:26px; margin:6px 0}
+  .event-card p{color:var(--muted); font-size:14px; line-height:1.45}
+  .event-card.legendary{border-color:var(--gold); box-shadow:0 0 28px rgba(255,201,77,.35)}
+  .event-card.epic{border-color:var(--violet); box-shadow:0 0 22px rgba(139,123,255,.3)}
+  h4{font-size:12px; text-transform:uppercase; letter-spacing:1.6px; color:var(--muted); margin-bottom:10px}
+  .lb-row{display:flex; justify-content:space-between; padding:7px 10px; border-radius:9px; font-size:14px}
+  .lb-row.me{background:rgba(56,214,255,.12); font-weight:800}
+  .lb-row .amt{font-variant-numeric:tabular-nums}
+  .bot-box{margin-top:14px; background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:12px; padding:12px}
+  .bot-box .name{font-weight:800}
+  .overlay{position:fixed; inset:0; background:rgba(3,5,12,.78); display:none; align-items:center; justify-content:center; padding:16px; z-index:10}
+  .overlay.show{display:flex}
+  .result{width:min(420px,100%); text-align:center; border-radius:20px; padding:28px 22px;
+          background:linear-gradient(160deg,#1c2a55,#0c1429); border:1px solid var(--line)}
+  .result.legendary{border-color:var(--gold); box-shadow:0 0 44px rgba(255,201,77,.4)}
+  .result.epic{border-color:var(--violet); box-shadow:0 0 36px rgba(139,123,255,.35)}
+  .result h2{font-size:32px; margin:8px 0}
+  .result .big{font-size:44px; font-weight:900}
+  .result p{color:var(--muted); margin:8px 0 18px; line-height:1.5}
+  .btn-again{background:linear-gradient(180deg,#ffd97a,#f5b81e); color:#2a1e02; font-size:18px; padding:14px 34px}
+  footer{color:var(--muted); font-size:12.5px; line-height:1.6; margin-top:16px; text-align:center}
+  kbd{background:#1a2440; border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:1px 6px; font-family:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="logo">CANDLE <span class="g">CL</span><span class="r">ASH</span></div>
+      <div class="tag">60-second LONG/SHORT duels · VRF event cards · built on MagicBlock</div>
+    </div>
+    <div class="demo-badge">DEMO — simulated SOL price · VRF draw simulated locally</div>
+  </header>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="hud">
+        <div class="stat"><div class="k">Bankroll</div><div class="v" id="bankroll">1,000</div></div>
+        <div class="stat"><div class="k">Match PnL</div><div class="v" id="matchPnl">0</div></div>
+        <div class="stat"><div class="k">Streak</div><div class="v" id="streak">—</div></div>
+        <div class="stat"><div class="k">Time</div><div class="v" id="clock">60s</div></div>
+      </div>
+
+      <canvas id="chart" width="900" height="300"></canvas>
+      <div class="price-row">
+        <div id="price">SOL $—</div>
+        <div id="roundInfo">Press LONG or SHORT to start the duel</div>
+      </div>
+      <div class="timerbar"><div id="timerFill"></div></div>
+
+      <div class="controls">
+        <button class="btn-long" id="btnLong">▲ LONG</button>
+        <button class="btn-short" id="btnShort">▼ SHORT</button>
+      </div>
+      <div class="stakes"><span>STAKE</span>
+        <button class="chip" data-stake="50">50</button>
+        <button class="chip sel" data-stake="100">100</button>
+        <button class="chip" data-stake="250">250</button>
+        <button class="chip" data-stake="500">500</button>
+      </div>
+      <div id="status">6 rounds × 10s. Each round a VRF event card is drawn — it can multiply your win or bust you. Keys: <kbd>L</kbd> long · <kbd>S</kbd> short.</div>
+    </section>
+
+    <aside>
+      <div class="card-zone">
+        <div class="event-card" id="eventCard">
+          <div class="rarity r-common" id="cardRarity">VRF event card</div>
+          <h3 id="cardName">Awaiting draw…</h3>
+          <p id="cardBlurb">On-chain, this card is drawn from MagicBlock VRF randomness inside the program callback — provably fair, impossible to reroll. This demo samples the same weighted table locally.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <h4>Leaderboard — this match</h4>
+        <div id="leaderboard"></div>
+        <div class="bot-box">
+          <div class="name">🤖 Your rival: <span id="botName">Momentum Mike</span></div>
+          <div id="botStatus" style="color:var(--muted); font-size:13.5px; margin-top:4px">Waiting for round 1…</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    Entertainment only — play-money chips, no real funds, no financial advice.<br>
+    Production design: session state delegated to a MagicBlock Ephemeral Rollup for zero-fee, sub-50ms rounds;
+    event cards drawn by SolanaVrf (request → verified proof → callback). Anchor program + devnet client in this repo.
+  </footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="result" id="resultCard">
+    <div class="rarity" id="resultRarity">COMMON</div>
+    <h2 id="resultTitle">Match over</h2>
+    <div class="big" id="resultPnl">+0</div>
+    <p id="resultText"></p>
+    <button class="btn-again" id="btnAgain">Rematch</button>
+  </div>
+</div>
+
+<script src="game-logic.js"></script>
+<script>
+"use strict";
+const G = window.CandleClash;
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (n > 0 ? "+" : "") + n.toLocaleString("en-US");
+
+const BOTS = [
+  { name: "Momentum Mike", bankroll: 1000 },
+  { name: "DipBuyerDana", bankroll: 1000 },
+  { name: "LiquidatedLarry", bankroll: 1000 },
+  { name: "ThetaTheta", bankroll: 1000 },
+  { name: "SniperSol", bankroll: 1000 },
+];
+
+let price, history, bankroll, matchPnl, streak, bestStreak, stakeSel = 100;
+let round, roundEndsAt, matchEndsAt, position, card, tickTimer, bots;
+
+function resetMatch() {
+  price = 180 + Math.random() * 60;
+  history = Array.from({ length: 90 }, () => { price *= 1 + (Math.random() - 0.5) * 0.004; return price; });
+  bankroll = G.START_BANKROLL; matchPnl = 0; streak = 0; bestStreak = 0;
+  round = 0; position = null; card = null;
+  bots = BOTS.map(b => ({ ...b }));
+  $("overlay").classList.remove("show");
+  setButtons(true);
+  $("status").textContent = "6 rounds × 10s. Each round a VRF event card is drawn — it can multiply your win or bust you.";
+  $("roundInfo").textContent = "Press LONG or SHORT to start the duel";
+  renderHud(); renderLeaderboard(); drawChart();
+}
+
+function setButtons(on) { $("btnLong").disabled = !on; $("btnShort").disabled = !on; }
+
+function renderHud() {
+  $("bankroll").textContent = bankroll.toLocaleString("en-US");
+  const mp = $("matchPnl"); mp.textContent = fmt(matchPnl);
+  mp.className = "v " + (matchPnl > 0 ? "pos" : matchPnl < 0 ? "neg" : "");
+  $("streak").textContent = streak >= 2 ? "🔥".repeat(Math.min(streak, 5)) + " " + streak : (streak === 1 ? "1" : "—");
+  $("price").textContent = "SOL $" + price.toFixed(2);
+}
+
+function renderLeaderboard() {
+  const rows = [{ name: "You", bankroll, me: true }, ...bots]
+    .sort((a, b) => b.bankroll - a.bankroll)
+    .map((r, i) => `<div class="lb-row${r.me ? " me" : ""}"><span>${i + 1}. ${r.name}</span><span class="amt">${r.bankroll.toLocaleString("en-US")}</span></div>`)
+    .join("");
+  $("leaderboard").innerHTML = rows;
+}
+
+function drawChart() {
+  const c = $("chart"), ctx = c.getContext("2d");
+  const W = c.width, H = c.height, pad = 14;
+  ctx.clearRect(0, 0, W, H);
+  const min = Math.min(...history), max = Math.max(...history), span = (max - min) || 1;
+  const x = (i) => pad + (i / (history.length - 1)) * (W - pad * 2);
+  const y = (p) => H - pad - ((p - min) / span) * (H - pad * 2);
+  // grid
+  ctx.strokeStyle = "rgba(120,140,190,.14)"; ctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(pad, H * i / 4); ctx.lineTo(W - pad, H * i / 4); ctx.stroke(); }
+  // entry line
+  if (position) {
+    ctx.strokeStyle = position.direction > 0 ? "rgba(22,224,163,.65)" : "rgba(255,77,109,.65)";
+    ctx.setLineDash([6, 5]); ctx.beginPath();
+    ctx.moveTo(pad, y(position.entry)); ctx.lineTo(W - pad, y(position.entry)); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // candles (aggregate ticks into 45 candles)
+  const per = Math.max(1, Math.floor(history.length / 45));
+  for (let i = 0; i + per <= history.length; i += per) {
+    const slice = history.slice(i, i + per);
+    const open = slice[0], close = slice[slice.length - 1];
+    const hi = Math.max(...slice), lo = Math.min(...slice);
+    const cx = x(i + per / 2), up = close >= open;
+    ctx.strokeStyle = ctx.fillStyle = up ? "#16e0a3" : "#ff4d6d";
+    ctx.beginPath(); ctx.moveTo(cx, y(hi)); ctx.lineTo(cx, y(lo)); ctx.stroke();
+    const bw = Math.max(3, (W / 45) * 0.55);
+    ctx.fillRect(cx - bw / 2, y(Math.max(open, close)), bw, Math.max(2, Math.abs(y(open) - y(close))));
+  }
+  // last price dot
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(x(history.length - 1), y(price), 4, 0, Math.PI * 2); ctx.fill();
+}
+
+function showCard(c) {
+  const el = $("eventCard");
+  el.className = "event-card " + c.rarity;
+  void el.offsetWidth; el.classList.add("flip");
+  $("cardRarity").className = "rarity r-" + c.rarity;
+  $("cardRarity").textContent = c.rarity + " · VRF draw (demo)";
+  $("cardName").textContent = c.name;
+  $("cardBlurb").textContent = c.blurb;
+}
+
+function startRound(direction) {
+  if (position) return;
+  if (round === 0) matchEndsAt = Date.now() + G.MATCH_SECONDS * 1000;
+  round++;
+  const stake = Math.min(stakeSel, bankroll);
+  if (stake <= 0) return endMatch();
+  // DEMO draw: local CSPRNG sampling the same table the VRF callback uses.
+  const buf = new Uint32Array(1); crypto.getRandomValues(buf);
+  card = G.drawCard(buf[0] / 4294967296);
+  showCard(card);
+  if (card.shockPct) { price *= 1 + card.shockPct / 100; history.push(price); }
+  position = { direction, stake, entry: price };
+  roundEndsAt = Date.now() + G.ROUND_SECONDS * 1000;
+  setButtons(false);
+  $("roundInfo").textContent = `Round ${round}/6 · ${direction > 0 ? "▲ LONG" : "▼ SHORT"} ${stake} @ $${price.toFixed(2)} · ${card.name}`;
+  $("status").textContent = "Position live… watch the candle.";
+  // rival bot takes the other side of the tape (momentum + noise)
+  const trend = (history[history.length - 1] / history[Math.max(0, history.length - 20)] - 1) * 100;
+  bots.forEach(b => {
+    b.dir = G.botDirection(Math.random, trend);
+    b.stake = G.botStake(Math.random, b.bankroll);
+    b.entry = price;
+  });
+  const rival = bots[0];
+  $("botStatus").textContent = `${rival.name} went ${rival.dir > 0 ? "▲ LONG" : "▼ SHORT"} ${rival.stake} this round.`;
+  clearInterval(tickTimer);
+  tickTimer = setInterval(tick, 200);
+}
+
+function tick() {
+  const vol = 0.0016 * (card ? card.volMult : 1);
+  const drift = (Math.random() - 0.5) * 2 * vol;
+  price = Math.max(1, price * (1 + drift));
+  history.push(price); if (history.length > 180) history.shift();
+  const now = Date.now();
+  $("timerFill").style.width = Math.max(0, (roundEndsAt - now) / (G.ROUND_SECONDS * 10)) + "%";
+  $("clock").textContent = Math.max(0, Math.ceil((matchEndsAt - now) / 1000)) + "s";
+  if (position) {
+    const live = G.settleRound({ stake: position.stake, direction: position.direction, entryPrice: position.entry, exitPrice: price, card });
+    $("status").innerHTML = `Live PnL <b class="${live.pnl >= 0 ? "pos" : "neg"}">${fmt(live.pnl)}</b> chips${live.busted ? " — BUST ZONE" : ""}`;
+  }
+  renderHud(); drawChart();
+  if (now >= roundEndsAt) settle();
+}
+
+function settle() {
+  clearInterval(tickTimer);
+  const r = G.settleRound({ stake: position.stake, direction: position.direction, entryPrice: position.entry, exitPrice: price, card });
+  const pnl = G.applyStreakBonus(r.pnl, streak);
+  streak = G.nextStreak(streak, pnl); bestStreak = Math.max(bestStreak, streak);
+  bankroll += pnl; matchPnl += pnl;
+  bots.forEach(b => {
+    if (b.stake > 0) b.bankroll += G.settleRound({ stake: b.stake, direction: b.dir, entryPrice: b.entry, exitPrice: price, card }).pnl;
+  });
+  const movePct = ((price - position.entry) / position.entry * 100).toFixed(2);
+  $("status").innerHTML = r.busted
+    ? `💥 <b>BUSTED.</b> SOL moved ${movePct}% against you — stake gone.`
+    : pnl > 0
+      ? `✅ <b>${fmt(pnl)} chips.</b> SOL ${movePct}% · ${card.name}${streak >= 3 ? " · streak bonus paid" : ""}`
+      : pnl < 0 ? `❌ <b>${fmt(pnl)} chips.</b> SOL ${movePct}% · ${card.name}` : "➖ Flat round. Stake returned.";
+  position = null;
+  renderHud(); renderLeaderboard(); drawChart();
+  if (round >= 6 || bankroll <= 0) return endMatch();
+  $("roundInfo").textContent = `Round ${round + 1}/6 — pick your side`;
+  setButtons(true);
+}
+
+function endMatch() {
+  clearInterval(tickTimer); setButtons(false);
+  const rarity = G.resultRarity(matchPnl, bestStreak);
+  const rank = [{ bankroll }, ...bots].sort((a, b) => b.bankroll - a.bankroll).findIndex(r => r.bankroll === bankroll) + 1;
+  $("resultCard").className = "result " + rarity;
+  $("resultRarity").className = "rarity r-" + rarity;
+  $("resultRarity").textContent = rarity + " result card";
+  $("resultTitle").textContent = matchPnl > 0 ? "🏆 You beat the tape" : matchPnl < 0 ? "📉 The tape wins" : "🤝 Dead heat";
+  const rp = $("resultPnl");
+  rp.textContent = fmt(matchPnl) + " chips";
+  rp.className = "big " + (matchPnl >= 0 ? "pos" : "neg");
+  $("resultText").textContent =
+    `Final bankroll ${bankroll.toLocaleString("en-US")} · leaderboard rank #${rank} of 6 · best streak ${bestStreak}. ` +
+    `In production this card is minted from your Ephemeral Rollup session — collectible, provably fair.`;
+  $("overlay").classList.add("show");
+}
+
+$("btnLong").addEventListener("click", () => startRound(1));
+$("btnShort").addEventListener("click", () => startRound(-1));
+$("btnAgain").addEventListener("click", resetMatch);
+document.querySelectorAll(".chip").forEach(ch => ch.addEventListener("click", () => {
+  document.querySelectorAll(".chip").forEach(c => c.classList.remove("sel"));
+  ch.classList.add("sel"); stakeSel = Number(ch.dataset.stake);
+}));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "l" || e.key === "L") startRound(1);
+  if (e.key === "s" || e.key === "S") startRound(-1);
+});
+resetMatch();
+// idle tape so the chart feels alive before round 1
+setInterval(() => {
+  if (position) return;
+  price = Math.max(1, price * (1 + (Math.random() - 0.5) * 0.002));
+  history.push(price); if (history.length > 180) history.shift();
+  renderHud(); drawChart();
+}, 400);
+</script>
+</body>
+</html>
