@@ -19,4 +19,4 @@ idl-build = ["anchor-lang/idl-build"]
 # Versions per MagicBlock VRF quickstart (docs.magicblock.gg, updated
 # 2026-11-19): Solana 3.1.9, Rust 1.89.0, Anchor 1.0.2, Node 24.
 anchor-lang = "1.0.2"
-ephemeral-vrf-sdk = { version = "0.3.0", features = ["anchor"] }
+ephemeral-vrf-sdk = { version = "0.4.1", features = ["anchor"] }
