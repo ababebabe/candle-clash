@@ -9,9 +9,18 @@ Ephemeral Rollup session design for zero-fee, real-time rounds.
 
 > **Demo honesty:** the playable web build in this repo runs a *simulated*
 > SOL price and samples the card table locally (labelled DEMO in the UI).
-> The on-chain draw — request → oracle proof verified on-chain → callback —
-> is implemented in the Anchor program under `programs/candle-clash` with a
-> devnet client in `client/`. Play-money chips only; no real funds anywhere.
+> > The on-chain draw — request → oracle proof verified on-chain → callback —
+> is **deployed on Solana devnet and executed for real** (see proof below).
+> Play-money chips only; no real funds anywhere.
+
+## Devnet proof (real MagicBlock VRF draw, 21 Dec 2026)
+
+- Program: [`4wpQkFGbGhFeuwx1Ho1rkTBnNhTo2StPCdC3BPrmMcEi`](https://explorer.solana.com/address/4wpQkFGbGhFeuwx1Ho1rkTBnNhTo2StPCdC3BPrmMcEi?cluster=devnet)
+- Deploy tx: [4tFfcvnZvDyT…](https://explorer.solana.com/tx/4tFfcvnZvDyTennC7kmuddSfHXvUvEmutJrVtqGe1PioEkB68Lc8XheTJ9AuoWk4EF9xENwogGsWcVvDhXxhRimq?cluster=devnet)
+- Initialize session: [5oN544QYVvkd…](https://explorer.solana.com/tx/5oN544QYVvkdiQafUyoapJZ8YRxUodCpeVZzWb3vzUY6o2JDzVaVqMcVmCC5yy1MahpG1WiRYtbjw1rsjmNNP9vC?cluster=devnet)
+- `request_card` (CPI into SolanaVrf): [2P143in6iyVP…](https://explorer.solana.com/tx/2P143in6iyVPuGWPYyeuyVVN9mkiUefWsjRZoHkjWwX1AtpzAnpxxYtUUsLAp3z6K7SH2DA2SE7LHvmLD78gwV6y?cluster=devnet)
+- **VRF callback — proof verified on-chain, card drawn: Volatility Surge**:
+  [3pYmFqCif73g…](https://explorer.solana.com/tx/3pYmFqCif73gqXaxYJGqQV5uajeQRKfNTYTTGg8fvisnNc4yR83yZq8mvncsy8Resj5qG4FDTkE99bY9Jxum2CkW?cluster=devnet)
 
 ## How to play (30 seconds to fun)
 
@@ -59,11 +68,11 @@ python3 -m http.server 8080   # then open http://localhost:8080
 # Game-logic tests (payout/bust caps, card distribution, streaks)
 npm test                      # node --test, 15 tests
 
-# On-chain (requires Solana 3.1.9 / Rust 1.89 / Anchor 1.0.2 per
-# MagicBlock VRF quickstart; devnet only)
-anchor build && anchor keys sync
-anchor deploy --provider.cluster devnet
-ANCHOR_WALLET=<devnet keypair outside repo> npm run devnet:draw
+# On-chain: program is live on devnet (id above). Reproduce the draw with
+# any devnet-funded keypair (kept outside the repo):
+ANCHOR_WALLET=<devnet keypair outside repo> node client/devnet-draw.mjs
+# Rebuild the program (Solana 3.1.9 / Rust 1.89, ephemeral-vrf-sdk 0.4.1):
+#   cd programs/candle-clash && cargo build-sbf --tools-version v1.56 --arch v3
 ```
 
 ## Repo map
@@ -74,19 +83,22 @@ ANCHOR_WALLET=<devnet keypair outside repo> npm run devnet:draw
 | `game-logic.js` | Pure rules: card table, weighted draw, settle/bust math, streaks |
 | `tests/game-logic.test.js` | 15 Node tests incl. 100k-draw distribution bounds |
 | `programs/candle-clash/src/lib.rs` | Anchor program: session PDA, VRF request + verified callback, capped settlement |
-| `client/devnet-client.ts` | Devnet flow: initialize → request_card → await callback |
+| `client/devnet-draw.mjs` | Executed devnet flow (raw web3.js): initialize → request_card → verified callback |
+| `client/devnet-client.ts` | Same flow via Anchor TS (needs generated IDL) |
 | `SUBMISSION-COPYPASTE.md` | Blitz submission text, ready to paste |
 
 ## Status
 
 - ✅ Playable end-to-end in the browser; logic tests 15/15.
-- ✅ Anchor program source-complete against the official VRF quickstart
-  pattern (`ephemeral-vrf-sdk` 0.3.0, `#[vrf]` request context,
-  `VRF_PROGRAM_IDENTITY`-guarded callback), with Rust unit tests for the
-  card mapping.
-- ⚠️ Not compiled/deployed from the Blitz build environment (no
-  Solana/Anchor toolchain there) — first `anchor build` + devnet deploy is
-  the next step; program id in `Anchor.toml`/`lib.rs` is a placeholder.
+- ✅ Anchor program compiled (`cargo build-sbf --tools-version v1.56
+  --arch v3`, `ephemeral-vrf-sdk` 0.4.1 — 0.3.x is yanked on crates.io;
+  scoped VRF identity callback via `#[vrf_callback]`) and **deployed to
+  Solana devnet**; on-chain bytes verified against the uploaded `.so`
+  (sha256 `3d3d8634…`).
+- ✅ **Real VRF draw executed on devnet**: request → oracle fulfillment →
+  `CallbackDrawCard` landed, drew **Volatility Surge** (txs above).
+  Devnet program rent was fronted via a free devnet deploy lease
+  (expires 4 Jan 2027); demo UI price/draw remain simulated + labelled.
 - 🔜 Production: delegate session PDA to an ER, settle against the
   MagicBlock pricing oracle, mint result cards as collectibles.
 
