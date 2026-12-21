@@ -1,0 +1,22 @@
+[package]
+name = "candle-clash"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "candle_clash"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+
+[dependencies]
+# Versions per MagicBlock VRF quickstart (docs.magicblock.gg, updated
+# 2026-11-19): Solana 3.1.9, Rust 1.89.0, Anchor 1.0.2, Node 24.
+anchor-lang = "1.0.2"
+ephemeral-vrf-sdk = { version = "0.3.0", features = ["anchor"] }
